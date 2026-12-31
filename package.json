@@ -44,8 +44,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "pnpm build && node --test tests/*.test.js tests/*.test.ts",
-    "check": "tsc --noEmit && pnpm test && node --check dist/client.js && node --check dist/index.js",
-    "prepack": "pnpm build"
+    "check": "tsc --noEmit && pnpm test && node --check dist/client.js && node --check dist/index.js"
   },
   "dsh": {
     "bundle": {
