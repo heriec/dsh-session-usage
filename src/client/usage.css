@@ -1,0 +1,285 @@
+/* Session usage meter and its trigger-anchored dialog.
+   Surfaces, borders and text come from DSH theme variables only. */
+
+.dsu-icon {
+  flex: none;
+}
+
+.dsu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  cursor: pointer;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  font: inherit;
+  font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
+  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  font-variant-numeric: tabular-nums;
+  padding: 1px 8px;
+}
+
+.dsu-button[aria-expanded='true'] {
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+@media (hover: hover) {
+  .dsu-button:hover {
+    color: var(--dsw-alias-label-secondary);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.dsu-button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+}
+
+/* Dialog surface: same material as the host's native stat dialog. */
+.dsu-panel {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  --dsu-width: min(440px, calc(100vw - 24px));
+  width: var(--dsu-width);
+  max-height: calc(100vh - 24px);
+  --dsu-top: max(12px, var(--dsh-frame-overlay-top, 12px));
+  max-height: calc(100dvh - 12px - var(--dsu-top));
+  text-align: left;
+  white-space: normal;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 16px;
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+  container-type: inline-size;
+  border: 0;
+  border-radius: var(--dsw-radius-lg, 14px);
+  background: var(--dsw-specific-menu, var(--dsw-alias-bg-overlay));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  box-shadow: var(--dsw-elevation-prominent, none);
+  /* Share-bar and table-dot palette. Mixing with the theme overlay keeps
+     each tone legible on both light and dark dialog surfaces. */
+  --dsu-tone-1: color-mix(in srgb, var(--dsw-alias-brand-primary) 52%, var(--dsw-alias-bg-overlay));
+  --dsu-tone-2: color-mix(in srgb, var(--dsw-alias-state-success-primary) 48%, var(--dsw-alias-bg-overlay));
+  --dsu-tone-3: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 51%, var(--dsw-alias-bg-overlay));
+  --dsu-tone-4: color-mix(in srgb, var(--dsw-alias-label-secondary) 50%, var(--dsw-alias-bg-overlay));
+  /* Placement fallback when anchor positioning is unavailable: stay inside
+     the viewport above the composer's bottom edge. */
+  inset: auto 12px 12px auto;
+}
+
+/* Keep the trigger accessible even when neither horizontal alignment fits. */
+@supports (anchor-name: --dsu) and (position-anchor: --dsu) and (bottom: anchor(top)) and (position-try-fallbacks: --dsu) {
+  .dsu-panel {
+    top: var(--dsu-top);
+    right: 12px;
+    bottom: calc(anchor(top) + 8px);
+    left: anchor(left);
+    height: fit-content;
+    align-self: end;
+    justify-self: start;
+    position-try-fallbacks: --dsu-above-end, --dsu-below, --dsu-viewport;
+  }
+}
+
+@position-try --dsu-above-end {
+  left: 12px;
+  justify-self: end;
+}
+
+@position-try --dsu-below {
+  top: calc(anchor(bottom) + 8px);
+  bottom: 12px;
+  left: 12px;
+  align-self: start;
+  justify-self: end;
+}
+
+@position-try --dsu-viewport {
+  inset: var(--dsu-top) 12px 12px;
+  align-self: start;
+  justify-self: end;
+}
+
+.dsu-panel:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+
+.dsu-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.dsu-title-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dsu-title-label > span {
+  overflow-wrap: anywhere;
+}
+
+.dsu-title-total {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsu-title-rule {
+  margin-bottom: 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l1));
+}
+
+.dsu-breakdown {
+  display: grid;
+  grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.dsu-breakdown dt,
+.dsu-breakdown dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.dsu-breakdown dd {
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dsu-empty,
+.dsu-note {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+}
+
+.dsu-note {
+  margin-bottom: 10px;
+}
+
+.dsu-bar {
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+  height: 4px;
+  margin: 0 0 10px;
+  border-radius: 4px;
+}
+
+.dsu-bar > span {
+  flex-basis: 0;
+}
+
+.dsu-table-wrap {
+  overflow-x: auto;
+}
+
+.dsu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dsu-table :is(th, td) {
+  padding: 7px 0 7px 9px;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent);
+}
+
+.dsu-table th {
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  font-weight: 400;
+}
+
+.dsu-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 5em;
+}
+
+.dsu-table tbody th {
+  color: inherit;
+}
+
+.dsu-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.dsu-provider {
+  display: block;
+  margin-inline-start: 13px;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  overflow-wrap: anywhere;
+}
+
+.dsu-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+
+/* Narrow dialog: each model keeps one row, with the model name spanning the
+   full width above its three counts and share. */
+@container (max-width: 370px) {
+  .dsu-table,
+  .dsu-table thead,
+  .dsu-table tbody {
+    display: block;
+  }
+
+  .dsu-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 48px;
+    column-gap: 6px;
+  }
+
+  .dsu-table th:first-child {
+    grid-column: 1 / -1;
+    border: 0;
+    padding-bottom: 0;
+  }
+
+  .dsu-table thead th:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .dsu-table :is(td, th) {
+    padding-left: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dsu-table :is(td:first-of-type, th:nth-child(2)) {
+    text-align: left;
+  }
+}

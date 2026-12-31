@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session usage",
+    "description": "Click the token count under the composer for recorded usage by model across the session and its subagents. Local only."
+  }
+}
