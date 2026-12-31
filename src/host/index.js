@@ -1,6 +1,6 @@
 import { definition, aggregate } from './usage.ts'
 import { channel } from '../shared/protocol.ts'
-export const inject = ['connection', 'sessionData', 'sessionQuery', 'subagents']
+export const inject = ['sessionData', 'sessionQuery', 'subagents']
 // Each open session shares one tree. A catalog change re-discovers descendants;
 // regular updates only replace the changed session's immutable state.
 export async function apply(ctx) {
@@ -85,7 +85,7 @@ export async function apply(ctx) {
     ok: false,
     error: { code: 'usage/unavailable', message: 'Unavailable', details: {} },
   }
-  ctx.connection.rpc.handle(channel, async (endpoint, payload, abort, peer) => {
+  const handleUsageRead = async (endpoint, payload, abort, peer) => {
     const root = payload?.sessionId
     if (
       peer?.principal?.kind !== 'owner' ||
@@ -129,6 +129,11 @@ export async function apply(ctx) {
       if (!--tree.users && !life.signal.aborted)
         tree.expire = setTimeout(() => trees.delete(root), 30000)
     }
+  }
+  // RPC channels are mounted by the browser carrier. Wait for both services
+  // instead of failing during boot in profiles without a WebServer.
+  ctx.inject(['connection', 'webServer'], (scope) => {
+    scope.connection.rpc.handle(channel, handleUsageRead)
   })
   ctx.effect(() => () => {
     life.abort()

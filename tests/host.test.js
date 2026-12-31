@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply } from '../dist/index.js'
+import { apply, inject } from '../dist/index.js'
+
+test('root injection does not require connection or webServer', () => {
+  assert.ok(!inject.includes('connection'))
+  assert.ok(!inject.includes('webServer'))
+})
 
 test('owner-only, incremental tree updates and disposal', async (t) => {
   let read,
@@ -37,18 +42,23 @@ test('owner-only, incremental tree updates and disposal', async (t) => {
         return members.map((id) => ({ kind: 'child', id, mode: 'continuable' }))
       },
     },
-    connection: {
-      rpc: {
-        handle(_, handler) {
-          read = handler
-        },
-      },
-    },
     on(_, fn) {
       event = fn
     },
     effect(fn) {
       cleanup = fn()
+    },
+    inject(deps, callback) {
+      assert.deepEqual(deps, ['connection', 'webServer'])
+      callback({
+        connection: {
+          rpc: {
+            handle(_, handler) {
+              read = handler
+            },
+          },
+        },
+      })
     },
   })
   t.after(cleanup)
@@ -71,4 +81,28 @@ test('owner-only, incremental tree updates and disposal', async (t) => {
   values.extra = 4
   event({ id: 'child' }, { type: 'subagent/catalog' })
   assert.equal((await get()).value.total, 73)
+})
+
+test('waits for the browser carrier instead of throwing without a WebServer', async () => {
+  let registered = false,
+    cleanup,
+    injected
+  await apply({
+    sessionData: { register: async () => ({ stateOf() {} }) },
+    sessionQuery: {},
+    subagents: {},
+    on() {},
+    effect(fn) {
+      cleanup = fn()
+    },
+    inject(deps, callback) {
+      injected = deps
+      // A context with no WebServer leaves the scoped callback pending.
+      if (!deps.includes('webServer')) callback({})
+    },
+  })
+  assert.deepEqual(injected, ['connection', 'webServer'])
+  assert.equal(registered, false)
+  assert.equal(typeof cleanup, 'function')
+  cleanup()
 })

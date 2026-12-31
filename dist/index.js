@@ -76,7 +76,7 @@ function aggregate(root, states, incomplete) {
 var channel = "/dsh-session-usage";
 
 // src/host/index.js
-var inject = ["connection", "sessionData", "sessionQuery", "subagents"];
+var inject = ["sessionData", "sessionQuery", "subagents"];
 async function apply(ctx) {
   const handle = await ctx.sessionData.register(definition);
   const life = new AbortController(), trees = /* @__PURE__ */ new Map();
@@ -157,7 +157,7 @@ async function apply(ctx) {
     ok: false,
     error: { code: "usage/unavailable", message: "Unavailable", details: {} }
   };
-  ctx.connection.rpc.handle(channel, async (endpoint, payload, abort, peer) => {
+  const handleUsageRead = async (endpoint, payload, abort, peer) => {
     const root = payload?.sessionId;
     if (peer?.principal?.kind !== "owner" || endpoint !== "read" || typeof root !== "string" || !/^[A-Za-z0-9_-][A-Za-z0-9._:-]{0,255}$/.test(root))
       return failure;
@@ -196,6 +196,9 @@ async function apply(ctx) {
       if (!--tree.users && !life.signal.aborted)
         tree.expire = setTimeout(() => trees.delete(root), 3e4);
     }
+  };
+  ctx.inject(["connection", "webServer"], (scope) => {
+    scope.connection.rpc.handle(channel, handleUsageRead);
   });
   ctx.effect(() => () => {
     life.abort();
